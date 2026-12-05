@@ -1,0 +1,642 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Fusion Reactor Words</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
+<style>
+/* Layout: header, reactor field with fused list at its side (below on phones), hidden phrase along the bottom. Single dark look: a reactor chamber. */
+:root {
+  --void: #0c1022;
+  --chamber: #141a36;
+  --nucleus: #28325f;
+  --line: #54639f;
+  --text: #f3f5ff;
+  --muted: #a9b4da;
+  --plasma: #ff66cf;
+  --neutron: #72f1ff;
+  --ink: #06202a;
+  --warn: #ffb35c;
+  --extra: #ffd54a;
+  --font: "Lexend", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html { box-sizing: border-box; height: 100%; }
+*, *::before, *::after { box-sizing: inherit; }
+[hidden] { display: none !important; }
+body {
+  height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none;
+  background: var(--void); color: var(--text);
+  font: 400 15px/1.35 var(--font);
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--neutron); outline-offset: 2px; }
+
+#app {
+  height: 100%; display: grid; gap: 10px;
+  grid-template-columns: minmax(0, 1fr) clamp(180px, 25vw, 270px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head head" "field list" "phrase phrase";
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header { grid-area: head; display: flex; align-items: center; gap: 12px; min-width: 0; }
+h1 { margin: 0; font-size: 20px; font-weight: 800; margin-right: auto; }
+#count { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plain { background: none; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 14px; min-height: 38px; }
+
+#field {
+  grid-area: field; position: relative; overflow: hidden; min-width: 0; min-height: 0;
+  background: radial-gradient(ellipse at 50% 46%, #1d2450 0%, var(--chamber) 65%);
+  border: 2px solid var(--nucleus); border-radius: 28px;
+  touch-action: none;
+}
+.ring {
+  --heat: 0;
+  position: absolute; left: 14%; right: 14%; top: 20%; bottom: 24%;
+  border-radius: 50%; pointer-events: none;
+  border: 3px solid var(--plasma);
+  box-shadow: 0 0 34px 8px var(--plasma), inset 0 0 34px 8px var(--plasma);
+  opacity: calc(0.1 + var(--heat) * 0.3);
+  transition: opacity 1s;
+  animation: breathe 5s ease-in-out infinite;
+}
+@keyframes breathe { 50% { transform: scale(1.03); } }
+.ring.ignited { opacity: 0.8; animation-duration: 1.4s; }
+
+.tile {
+  position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none;
+  touch-action: none; cursor: grab; z-index: 2;
+}
+.tile > span {
+  display: block; min-width: 84px; min-height: 56px; padding: 14px 14px;
+  background: var(--nucleus); border: 2px solid var(--line); border-radius: 30px;
+  font-weight: 600; font-size: clamp(15px, 1.6vw + 9px, 23px); line-height: 1.2;
+  letter-spacing: 0.03em; text-align: center;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+.extra { color: var(--extra); }
+.tile.glide { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.tile.dragging { z-index: 5; cursor: grabbing; }
+.tile.dragging > span, .tile.selected > span { border-color: var(--neutron); box-shadow: 0 0 22px var(--neutron); }
+.tile.target > span { border-color: var(--plasma); box-shadow: 0 0 26px var(--plasma); }
+.tile.no > span { border-color: var(--warn); animation: shake 0.4s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+
+#msg {
+  position: absolute; left: 12px; right: 12px; bottom: 10px; margin: 0;
+  text-align: center; color: var(--muted); font-size: 14px; pointer-events: none;
+}
+
+.fused {
+  position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none;
+  background: var(--text); color: var(--void); border-radius: 999px;
+  padding: 12px 22px; font-weight: 800; font-size: clamp(18px, 2.5vw + 10px, 32px);
+  text-align: center; width: max-content; max-width: 92%;
+  box-shadow: 0 0 40px 8px var(--plasma);
+}
+
+#win {
+  position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px; padding: 20px; text-align: center;
+  background: rgb(12 16 34 / 0.72);
+}
+#win h2 { margin: 0; font-size: clamp(34px, 8vw, 64px); font-weight: 800; text-shadow: 0 0 28px var(--plasma); }
+#win p { margin: 0; max-width: 34ch; font-size: 17px; }
+#win button { background: var(--neutron); color: var(--ink); border: 0; border-radius: 12px; padding: 12px 24px; min-height: 48px; font-weight: 600; margin-top: 6px; }
+
+#side {
+  grid-area: list; min-width: 0; min-height: 0; overflow-y: auto; touch-action: pan-y;
+  border-left: 2px solid var(--nucleus); padding-left: 12px;
+}
+#side h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+#side p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+#list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#list button {
+  width: 100%; text-align: left; background: var(--chamber); border: 1.5px solid var(--nucleus);
+  border-radius: 10px; padding: 8px 10px; min-height: 38px; overflow-wrap: anywhere;
+}
+#list b { font-weight: 600; display: block; }
+#list small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+
+footer { grid-area: phrase; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+footer .label { color: var(--muted); font-size: 13px; }
+#phrase { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px clamp(12px, 3vw, 28px); }
+.group { display: flex; gap: clamp(2px, 0.6vw, 6px); }
+.slot {
+  width: clamp(19px, 5.6vw, 38px); height: clamp(28px, 6vw, 44px);
+  display: grid; place-items: center; border-bottom: 3px solid var(--line);
+  font-weight: 800; font-size: clamp(17px, 3.4vw, 28px); color: var(--extra);
+}
+.slot.filled { border-color: var(--extra); text-shadow: 0 0 12px var(--extra); animation: pop 0.45s; }
+@keyframes pop { 40% { transform: scale(1.45); } }
+
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+.neutron {
+  position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none;
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--extra); color: var(--ink); font: 800 21px var(--font);
+  box-shadow: 0 0 22px 6px var(--extra);
+}
+
+@media (max-width: 600px) {
+  #app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) clamp(96px, 22%, 184px) auto;
+    grid-template-areas: "head" "field" "list" "phrase";
+    gap: 8px;
+  }
+  h1 { font-size: 17px; }
+  #side { border-left: 0; border-top: 2px solid var(--nucleus); padding: 6px 0 0; }
+  #side h2, #side p { display: inline; margin: 0 8px 0 0; font-size: 13px; }
+  #list { margin-top: 6px; }
+  #list { flex-direction: row; flex-wrap: wrap; gap: 5px; }
+  #list button { width: auto; padding: 4px 9px; min-height: 32px; font-size: 13px; }
+  #list li.open { flex-basis: 100%; }
+  #list li.open button { width: 100%; }
+}
+@media (max-height: 500px) {
+  #app { gap: 6px; padding-block: 6px; }
+  h1 { font-size: 16px; }
+  .plain { min-height: 30px; padding-block: 2px; }
+  footer .label { display: none; }
+  .slot { height: 28px; font-size: 18px; }
+  .tile > span { min-height: 46px; padding-block: 10px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring, .slot.filled, .tile.no > span { animation: none; }
+  .tile.glide { transition: none; }
+}
+</style>
+
+<div id="app">
+  <header>
+    <h1>Fusion Reactor</h1>
+    <span id="count"></span>
+    <button type="button" class="plain" id="restart">Restart</button>
+  </header>
+
+  <main id="field" aria-label="Reactor field">
+    <div class="ring" id="ring" aria-hidden="true"></div>
+    <p id="msg" role="status"></p>
+    <div id="win" hidden>
+      <h2>Ignition!</h2>
+      <p>You fused all 9 words and found the hidden phrase: <strong>nuclear fusion</strong>.</p>
+      <button type="button" id="again">Play again</button>
+    </div>
+  </main>
+
+  <aside id="side">
+    <h2>Fused words</h2>
+    <p id="listHint"></p>
+    <ol id="list"></ol>
+  </aside>
+
+  <footer>
+    <span class="label">Hidden phrase</span>
+    <div id="phrase" aria-live="polite"></div>
+  </footer>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+(() => {
+  "use strict";
+
+  /* Letters in [brackets] are the extra ones. They fly into the hidden phrase. */
+  const WORDS = [
+    { word: "Fusion", parts: ["FU[N]", "SION"], meaning: "Light atomic nuclei join into a heavier one and release energy." },
+    { word: "Fission", parts: ["FISS", "[L]ION"], meaning: "A heavy atomic nucleus splits into smaller ones and releases energy." },
+    { word: "Atomic nucleus", parts: ["ATOMIC", "NUCLE[AR]US"], meaning: "The tiny centre of an atom, made of protons and neutrons." },
+    { word: "Confinement", parts: ["CONFINE", "[CE]MENT"], meaning: "Holding very hot plasma in place, for example with magnets, so it can fuse." },
+    { word: "Ignition", parts: ["IGN[U]I", "TION"], meaning: "The point where fusion produces enough heat to keep itself going." },
+    { word: "Self-sustaining reaction", parts: ["SELF-SUSTAINING", "[UN]REACTION"], meaning: "A reaction that keeps going by itself, without extra energy from outside." },
+    { word: "Energy output", parts: ["ENERGY", "OUT[S]PUT"], meaning: "The amount of energy that a machine or reaction gives out." },
+    { word: "Turbine", parts: ["TUR[F]", "BINE"], meaning: "A wheel with blades, spun by steam, water or wind, that drives a generator." },
+    { word: "Carbon emissions", parts: ["CAR[I]BO[O]N", "EMISSIONS"], meaning: "Carbon dioxide released into the air, mainly by burning fossil fuels." }
+  ];
+  const PHRASE = ["NUCLEAR", "FUSION"];
+  const PER_ROUND = 3;
+
+  /* Give every extra letter its own place in the phrase. */
+  const phraseLetters = PHRASE.join("").split("");
+  const taken = new Set();
+  WORDS.forEach(w => {
+    w.escapes = [];
+    w.parts.forEach(spec => {
+      (spec.match(/\[[A-Z]+\]/g) || []).join("").replace(/[\[\]]/g, "").split("").forEach(letter => {
+        const at = phraseLetters.findIndex((l, i) => l === letter && !taken.has(i));
+        taken.add(at);
+        w.escapes.push({ letter, at });
+      });
+    });
+  });
+
+  const $ = id => document.getElementById(id);
+  const field = $("field"), list = $("list"), msg = $("msg"), ring = $("ring"), win = $("win");
+  const canvas = $("fx"), ctx = canvas.getContext("2d");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const START = "Drag one fragment onto its partner.";
+
+  let tiles = [], round = 0, done = 0, busy = false, selected = null, game = 0, msgTimer = 0;
+  let slots = [];
+
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const tween = (ms, step) => new Promise(resolve => {
+    const t0 = performance.now(), g = game;
+    const frame = now => {
+      if (g !== game) return resolve();
+      const p = Math.min(1, Math.max(0, (now - t0) / ms));
+      step(p);
+      p < 1 ? requestAnimationFrame(frame) : resolve();
+    };
+    requestAnimationFrame(frame);
+  });
+  const centerOf = el => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
+  const shuffle = a => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  function say(text, thenRestore) {
+    clearTimeout(msgTimer);
+    msg.textContent = text;
+    if (thenRestore !== undefined) msgTimer = setTimeout(() => { msg.textContent = thenRestore; }, 2400);
+  }
+
+  /* ---------- placing fragments ---------- */
+  function place(t, x, y, scale = 1) {
+    t.x = x; t.y = y;
+    t.el.style.transform = `translate(${x - t.el.offsetWidth / 2}px, ${y - t.el.offsetHeight / 2}px) scale(${scale})`;
+  }
+  function home(t) {
+    const W = field.clientWidth, H = field.clientHeight - 36;
+    const wide = W >= 460 && W > H * 1.05;
+    const cols = wide ? 3 : 2, rows = wide ? 2 : 3;
+    const col = t.slot % cols, row = Math.floor(t.slot / cols);
+    t.el.style.maxWidth = `${W / cols - 8}px`;
+    t.el.style.width = "max-content";
+    const nudge = (wide ? col % 2 : col) ? 0.025 : -0.025;
+    const edge = t.el.offsetWidth / 2 + 10;
+    const x = Math.min(W - edge, Math.max(edge, W * (col + 0.5) / cols));
+    return { x, y: H * ((row + 0.5) / rows + nudge) + 4 };
+  }
+  function goHome(t) {
+    t.el.classList.add("glide");
+    const h = home(t);
+    place(t, h.x, h.y);
+  }
+  function layout() {
+    tiles.forEach(t => {
+      if (t.drag || t.fusing) return;
+      t.el.classList.remove("glide");
+      const h = home(t);
+      place(t, h.x, h.y);
+    });
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function spawnRound() {
+    const words = WORDS.slice(round * PER_ROUND, (round + 1) * PER_ROUND);
+    const frags = shuffle(words.flatMap(w => w.parts.map(spec => ({ w, spec }))));
+    tiles = frags.map((f, slot) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "tile";
+      const body = document.createElement("span");
+      /* odd chunks are the [extra] letters, shown in their own colour */
+      f.spec.split(/\[([A-Z]+)\]/).forEach((chunk, i) => {
+        if (!chunk) return;
+        if (!(i % 2)) return body.append(chunk);
+        const extra = document.createElement("span");
+        extra.className = "extra";
+        extra.textContent = chunk;
+        body.appendChild(extra);
+      });
+      el.appendChild(body);
+      field.appendChild(el);
+      const t = { el, w: f.w, slot, x: 0, y: 0, drag: null, fusing: false };
+      wire(t);
+      return t;
+    });
+    tiles.forEach(t => {
+      const h = home(t);
+      place(t, field.clientWidth / 2, field.clientHeight / 2, 0.2);
+      t.el.getBoundingClientRect();
+      t.el.classList.add("glide");
+      place(t, h.x, h.y);
+    });
+  }
+
+  /* ---------- dragging and tapping ---------- */
+  function partnerUnder(t) {
+    let best = null, bestD = Infinity;
+    tiles.forEach(o => {
+      if (o === t || o.fusing) return;
+      const dx = Math.abs(o.x - t.x), dy = Math.abs(o.y - t.y);
+      if (dx < (o.el.offsetWidth + t.el.offsetWidth) * 0.4 && dy < (o.el.offsetHeight + t.el.offsetHeight) * 0.46) {
+        const d = Math.hypot(dx, dy);
+        if (d < bestD) { best = o; bestD = d; }
+      }
+    });
+    return best;
+  }
+  function clearMarks() { tiles.forEach(t => t.el.classList.remove("target")); }
+  function select(t) {
+    if (selected) selected.el.classList.remove("selected");
+    selected = t;
+    if (t) t.el.classList.add("selected");
+  }
+  function tap(t) {
+    if (!selected) select(t);
+    else if (selected === t) select(null);
+    else attempt(selected, t);
+  }
+
+  function wire(t) {
+    t.el.addEventListener("pointerdown", e => {
+      if (busy || t.drag || t.fusing) return;
+      e.preventDefault();
+      try { t.el.setPointerCapture(e.pointerId); } catch (_) {}
+      const box = field.getBoundingClientRect();
+      t.drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: t.x - (e.clientX - box.left), oy: t.y - (e.clientY - box.top), moved: false };
+      t.el.classList.remove("glide", "no");
+    });
+    t.el.addEventListener("pointermove", e => {
+      const d = t.drag;
+      if (!d || d.id !== e.pointerId) return;
+      if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 8) return;
+      d.moved = true;
+      t.el.classList.add("dragging");
+      const box = field.getBoundingClientRect();
+      const hw = t.el.offsetWidth / 2, hh = t.el.offsetHeight / 2;
+      const x = Math.min(field.clientWidth - hw, Math.max(hw, e.clientX - box.left + d.ox));
+      const y = Math.min(field.clientHeight - hh, Math.max(hh, e.clientY - box.top + d.oy));
+      place(t, x, y, 1.06);
+      clearMarks();
+      const o = partnerUnder(t);
+      if (o) o.el.classList.add("target");
+    });
+    const end = cancelled => e => {
+      const d = t.drag;
+      if (!d || d.id !== e.pointerId) return;
+      t.drag = null;
+      t.el.classList.remove("dragging");
+      clearMarks();
+      if (busy) return goHome(t);
+      if (!d.moved) { if (!cancelled) tap(t); return; }
+      const o = !cancelled && partnerUnder(t);
+      if (o) attempt(t, o); else goHome(t);
+    };
+    t.el.addEventListener("pointerup", end(false));
+    t.el.addEventListener("pointercancel", end(true));
+    /* keyboard: Enter or Space */
+    t.el.addEventListener("click", e => { if (e.detail === 0 && !busy) tap(t); });
+  }
+
+  function attempt(a, b) {
+    select(null);
+    clearMarks();
+    [a, b].forEach(t => { t.drag = null; t.el.classList.remove("dragging"); });
+    if (a.w === b.w) return fuse(a, b);
+    [a, b].forEach(t => {
+      goHome(t);
+      t.el.classList.remove("no");
+      void t.el.offsetWidth;
+      t.el.classList.add("no");
+      setTimeout(() => t.el.classList.remove("no"), 600);
+    });
+    say("Those two don't fuse. Try another pair.", done ? "" : START);
+  }
+
+  /* ---------- effects ---------- */
+  let sparks = [], waves = [], running = false;
+  function burst(x, y, amount) {
+    if (calm) return;
+    for (let i = 0; i < amount; i++) {
+      const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 7;
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, r: 1.5 + Math.random() * 3, c: i % 3 ? "#ff66cf" : "#72f1ff" });
+    }
+    waves.push({ x, y, r: 8, life: 1 }, { x, y, r: 0, life: 1.25 });
+    if (!running) { running = true; requestAnimationFrame(draw); }
+  }
+  function draw() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    ctx.globalCompositeOperation = "lighter";
+    sparks.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vx *= 0.95; p.vy *= 0.95; p.life -= 0.022;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    });
+    waves.forEach(w => {
+      w.r += 8; w.life -= 0.035;
+      ctx.globalAlpha = Math.max(0, Math.min(1, w.life));
+      ctx.strokeStyle = "#ffd6f3";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    sparks = sparks.filter(p => p.life > 0);
+    waves = waves.filter(w => w.life > 0);
+    if (sparks.length || waves.length) requestAnimationFrame(draw);
+    else { running = false; ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); }
+  }
+
+  /* An extra letter leaves the fusion like a neutron and lands in the phrase. */
+  async function launch(from, esc, order) {
+    const g = game;
+    const n = document.createElement("div");
+    n.className = "neutron";
+    n.textContent = esc.letter;
+    const side = order % 2 ? 1 : -1;
+    const mid = { x: from.x + side * (120 + order * 20), y: from.y + 30 };
+    const set = (x, y, s) => { n.style.transform = `translate(${x - 19}px, ${y - 19}px) scale(${s})`; };
+    set(from.x, from.y, 0.4);
+    document.body.appendChild(n);
+    await wait(order * 180);
+    await tween(calm ? 200 : 1000, p => {
+      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      const to = centerOf(slots[esc.at]), q = 1 - e;
+      set(q * q * from.x + 2 * q * e * mid.x + e * e * to.x,
+          q * q * from.y + 2 * q * e * mid.y + e * e * to.y,
+          1.25 - 0.55 * e);
+    });
+    n.remove();
+    if (g !== game) return;
+    slots[esc.at].textContent = esc.letter;
+    slots[esc.at].classList.add("filled");
+  }
+
+  function listItem(w) {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("aria-expanded", "false");
+    const name = document.createElement("b");
+    name.textContent = w.word;
+    const meaning = document.createElement("small");
+    meaning.textContent = w.meaning;
+    meaning.hidden = true;
+    btn.append(name, meaning);
+    btn.addEventListener("click", () => {
+      meaning.hidden = !meaning.hidden;
+      li.classList.toggle("open", !meaning.hidden);
+      btn.setAttribute("aria-expanded", String(!meaning.hidden));
+      if (!meaning.hidden) li.scrollIntoView({ block: "nearest" });
+    });
+    li.appendChild(btn);
+    return li;
+  }
+
+  async function sendToList(w) {
+    const g = game;
+    const label = document.createElement("div");
+    label.className = "fused";
+    label.textContent = w.word;
+    field.appendChild(label);
+    const cx = field.clientWidth / 2, cy = field.clientHeight / 2 - Math.min(100, field.clientHeight * 0.2);
+    const lw = label.offsetWidth, lh = label.offsetHeight;
+    const set = (x, y, s) => { label.style.transform = `translate(${x - lw / 2}px, ${y - lh / 2}px) scale(${s})`; };
+    await tween(calm ? 1 : 350, p => set(cx, cy, 0.3 + 0.7 * p + Math.sin(p * Math.PI) * 0.18));
+    await wait(1000);
+    if (g !== game) return;
+
+    const li = listItem(w);
+    li.style.visibility = "hidden";
+    list.appendChild(li);
+    $("side").scrollTop = $("side").scrollHeight;
+
+    /* move the label onto the page so it can leave the field */
+    const start = centerOf(label), to = centerOf(li);
+    document.body.appendChild(label);
+    label.style.position = "fixed";
+    label.style.zIndex = "25";
+    await tween(calm ? 1 : 550, p => {
+      const e = p * p * (3 - 2 * p);
+      set(start.x + (to.x - start.x) * e, start.y + (to.y - start.y) * e, 1 - 0.55 * e);
+      label.style.opacity = String(1 - Math.max(0, e - 0.7) / 0.3);
+    });
+    label.remove();
+    li.style.visibility = "";
+  }
+
+  async function fuse(a, b) {
+    busy = true;
+    const g = game;
+    const w = a.w;
+    const cx = field.clientWidth / 2, cy = field.clientHeight / 2;
+    const orbit = [a, b].map((t, i) => {
+      t.fusing = true;
+      t.el.classList.remove("glide", "no");
+      t.el.classList.add("target");
+      t.el.style.zIndex = "5";
+      const dx = t.x - cx, dy = t.y - cy;
+      return { t, r: Math.max(70, Math.hypot(dx, dy)), angle: Math.hypot(dx, dy) < 5 ? i * Math.PI : Math.atan2(dy, dx) };
+    });
+    say("");
+
+    /* spiral inward */
+    await tween(calm ? 200 : 850, p => {
+      const e = p * p;
+      orbit.forEach(o => {
+        const r = o.r * (1 - e), ang = o.angle + e * Math.PI * 3;
+        place(o.t, cx + r * Math.cos(ang), cy + r * Math.sin(ang), 1 - 0.7 * e);
+      });
+    });
+    if (g !== game) return;
+
+    a.el.remove(); b.el.remove();
+    tiles = tiles.filter(t => t !== a && t !== b);
+    const box = field.getBoundingClientRect();
+    const core = { x: box.left + field.clientLeft + cx, y: box.top + field.clientTop + cy };
+    burst(core.x, core.y, 90);
+
+    await Promise.all([
+      ...w.escapes.map((esc, i) => launch(core, esc, i)),
+      sendToList(w)
+    ]);
+    if (g !== game) return;
+
+    done++;
+    update();
+    if (done === 1) {
+      say("Yellow letters escape like neutrons and land in the hidden phrase.");
+      $("listHint").textContent = "Tap a word to see what it means.";
+    }
+
+    if (!tiles.length) {
+      if (done === WORDS.length) return finish();
+      await wait(350);
+      if (g !== game) return;
+      round++;
+      spawnRound();
+    }
+    busy = false;
+  }
+
+  function finish() {
+    say("");
+    ring.classList.add("ignited");
+    win.hidden = false;
+    const box = field.getBoundingClientRect();
+    burst(box.left + box.width / 2, box.top + box.height / 2, 160);
+  }
+
+  function update() {
+    $("count").textContent = `${done} / ${WORDS.length} words`;
+    ring.style.setProperty("--heat", done / WORDS.length);
+  }
+
+  function newGame() {
+    game++;
+    tiles.forEach(t => t.el.remove());
+    document.querySelectorAll(".neutron, .fused").forEach(el => el.remove());
+    tiles = []; round = 0; done = 0; busy = false; selected = null;
+    sparks = []; waves = [];
+    list.textContent = "";
+    win.hidden = true;
+    ring.classList.remove("ignited");
+    $("listHint").textContent = "Words you fuse land here.";
+    const phrase = $("phrase");
+    phrase.textContent = "";
+    slots = [];
+    PHRASE.forEach(word => {
+      const group = document.createElement("div");
+      group.className = "group";
+      word.split("").forEach(() => {
+        const s = document.createElement("span");
+        s.className = "slot";
+        group.appendChild(s);
+        slots.push(s);
+      });
+      phrase.appendChild(group);
+    });
+    update();
+    say(START);
+    layout();
+    spawnRound();
+  }
+
+  $("restart").addEventListener("click", newGame);
+  $("again").addEventListener("click", newGame);
+  new ResizeObserver(layout).observe(field);
+  window.addEventListener("resize", layout);
+  newGame();
+  if (document.fonts) document.fonts.ready.then(layout);
+})();
+</script>
+
+</body></html>
